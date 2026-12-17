@@ -130,7 +130,7 @@ docker run --rm -v agent-orch-data:/data agent-orchestration-system demo
 
 ## Tests
 
-58 tests, no network, no keys: tool validation/permissions/timeouts/retries and calculator safety, memory persistence and ranking, provider adapters against fake transports, the full state machine (gate, restart, approve/reject/edit, illegal transitions, audit-trail order), plan validation, CLI round-trips, and the demo itself. The included CI workflow is configured to run them plus the demo on Python 3.11–3.13.
+59 tests, no network, no keys: tool validation/permissions/timeouts/retries and calculator safety, memory persistence and ranking, provider adapters against fake transports, the full state machine (gate, restart, approve/reject/edit, illegal transitions, audit-trail order), plan validation, CLI round-trips, and the demo itself. The included CI workflow is configured to run them plus the demo on Python 3.11–3.13.
 
 ## License
 

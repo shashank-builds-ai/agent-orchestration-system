@@ -1,3 +1,4 @@
+import math
 import time
 
 import pytest
@@ -75,6 +76,25 @@ def test_unknown_tool_and_duplicate_registration():
         registry.call("nope", {}, agent="analyst")
     with pytest.raises(ValueError, match="already registered"):
         registry.register(echo_tool())
+
+
+def test_registration_rejects_invalid_timing_configuration():
+    # NaN/inf timeouts and negative backoff used to register cleanly and
+    # only fail later, mid-call, inside future.result() or sleep().
+    for overrides in (
+        {"timeout_seconds": 0},
+        {"timeout_seconds": -1},
+        {"timeout_seconds": math.inf},
+        {"timeout_seconds": math.nan},
+        {"max_retries": -1},
+        {"retry_backoff_seconds": -0.1},
+        {"retry_backoff_seconds": math.inf},
+        {"retry_backoff_seconds": math.nan},
+    ):
+        with pytest.raises(ValueError):
+            ToolRegistry().register(echo_tool(**overrides))
+    # Zero backoff (retry immediately) stays valid.
+    ToolRegistry().register(echo_tool(retry_backoff_seconds=0))
 
 
 @pytest.mark.parametrize(

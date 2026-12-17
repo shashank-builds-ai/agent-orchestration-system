@@ -11,6 +11,7 @@ here rather than assumed from a library.
 from __future__ import annotations
 
 import ast
+import math
 import operator
 import re
 import time
@@ -106,10 +107,15 @@ class ToolRegistry:
     def register(self, tool: Tool) -> None:
         if tool.name in self._tools:
             raise ValueError(f"tool {tool.name!r} is already registered")
-        if tool.timeout_seconds <= 0:
+        # NaN slips past plain comparisons (nan <= 0 is False) and would
+        # only blow up later inside future.result()/sleep(), so reject
+        # non-finite timing values at registration time.
+        if not math.isfinite(tool.timeout_seconds) or tool.timeout_seconds <= 0:
             raise ValueError("timeout_seconds must be positive")
         if tool.max_retries < 0:
             raise ValueError("max_retries cannot be negative")
+        if not math.isfinite(tool.retry_backoff_seconds) or tool.retry_backoff_seconds < 0:
+            raise ValueError("retry_backoff_seconds cannot be negative")
         self._tools[tool.name] = tool
 
     def get(self, name: str) -> Tool:
