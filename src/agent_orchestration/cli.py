@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 
+from .audit import export_audit_log
 from .demo import run_demo
 from .errors import OrchestrationError
 from .models import Run
@@ -65,6 +66,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("runs", help="list recent runs")
 
+    export = sub.add_parser("export", help="export the audit trail as JSON Lines")
+    export.add_argument("--run-id", help="only this run")
+    export.add_argument("--status", help="only runs currently in this status")
+    export.add_argument(
+        "--kind",
+        action="append",
+        default=None,
+        help="only this event kind (repeatable; 'step' includes step records)",
+    )
+    export.add_argument("--since", help="inclusive ISO-8601 lower bound on created_at")
+    export.add_argument("--until", help="inclusive ISO-8601 upper bound on created_at")
+    export.add_argument("--steps", action="store_true", help="include step records")
+    export.add_argument("--limit", type=int, help="cap the number of records")
+    export.add_argument("-o", "--output", help="write to this file instead of stdout")
+
     remember = sub.add_parser("remember", help="store a note in long-term memory")
     remember.add_argument("text")
     remember.add_argument("--tag", action="append", default=[])
@@ -102,6 +118,20 @@ def main(argv: list[str] | None = None) -> int:
                     note=args.note,
                 )
             )
+        elif args.command == "export":
+            count = export_audit_log(
+                orch.store,
+                args.output if args.output else sys.stdout,
+                run_id=args.run_id,
+                status=args.status,
+                kinds=args.kind,
+                since=args.since,
+                until=args.until,
+                include_steps=args.steps,
+                limit=args.limit,
+            )
+            if args.output:
+                print(f"Wrote {count} audit records to {args.output}.")
         elif args.command == "runs":
             for run in orch.store.list_runs():
                 print(f"{run.id}  {run.status.value:<17}  {run.goal}")

@@ -91,10 +91,41 @@ class RunStore:
         )
 
     def events(self, run_id: str) -> list[Event]:
+        return self.query_events(run_id=run_id)
+
+    def query_events(
+        self,
+        *,
+        run_id: str | None = None,
+        kinds: set[str] | None = None,
+        since: str | None = None,
+        until: str | None = None,
+    ) -> list[Event]:
+        """Events across runs, in audit order, matching every filter given.
+
+        ``kinds=None`` means all kinds; an empty set matches nothing.
+        ``since``/``until`` are inclusive ISO-8601 bounds on
+        ``created_at``. This is the query behind the audit export.
+        """
+        if kinds is not None and not kinds:
+            return []
+        clauses: list[str] = []
+        params: list[Any] = []
+        if run_id is not None:
+            clauses.append("run_id = ?")
+            params.append(run_id)
+        if kinds:
+            clauses.append(f"kind IN ({', '.join('?' for _ in kinds)})")
+            params.extend(sorted(kinds))
+        if since is not None:
+            clauses.append("created_at >= ?")
+            params.append(since)
+        if until is not None:
+            clauses.append("created_at <= ?")
+            params.append(until)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
         with self._connect() as conn:
-            rows = conn.execute(
-                "SELECT * FROM events WHERE run_id = ? ORDER BY id", (run_id,)
-            ).fetchall()
+            rows = conn.execute(f"SELECT * FROM events{where} ORDER BY id", params).fetchall()
         return [
             Event(
                 run_id=r["run_id"],

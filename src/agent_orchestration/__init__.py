@@ -1,6 +1,7 @@
 """A small multi-agent orchestrator: supervisor, tools, memory, human gates."""
 
 from .agents import Agent, default_agents
+from .audit import audit_jsonl, audit_records, export_audit_log
 from .errors import (
     OrchestrationError,
     PlanError,
@@ -36,7 +37,10 @@ __all__ = [
     "Tool",
     "ToolError",
     "ToolRegistry",
+    "audit_jsonl",
+    "audit_records",
     "default_agents",
+    "export_audit_log",
 ]
 
 __version__ = "0.1.0"

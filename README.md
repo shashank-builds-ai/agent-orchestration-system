@@ -16,7 +16,7 @@ pytest
 agent-orch --db /tmp/demo.db demo
 ```
 
-`pytest` → `58 passed`. The demo (invented sample data; run/memory ids will differ):
+`pytest` → `68 passed`. The demo (invented sample data; run/memory ids will differ):
 
 ```text
 Seeded 3 sample memories (invented demo data).
@@ -58,6 +58,30 @@ Next: agent-orch approve run_94263d3c6660   (or reject / edit)
 ```
 
 Other commands: `status <id>`, `events <id>` (full audit trail), `approve <id> [--note]`, `reject <id>`, `edit <id> --tool-args '{"text": "..."}'`, `runs`, `recall "<query>"`. The default database is `./agent_orchestration.db`; pass `--db` to choose another. `python examples/python_api.py` shows the Python API, including registering a custom tool.
+
+### Audit-log export
+
+The audit trail can leave the SQLite file as JSON Lines — one JSON object
+per line, joined with each run's goal and current status — for log
+pipelines, diffs, or `grep`. Filters compose: run, run status, event
+kind (repeatable; the pseudo-kind `step` adds step records), an inclusive
+ISO-8601 time window, and a record limit.
+
+```bash
+agent-orch --db /tmp/ex.db export --status failed --steps -o audit.jsonl
+agent-orch --db /tmp/ex.db export --kind run_created --kind approval_granted
+```
+
+```python
+from agent_orchestration import export_audit_log
+from agent_orchestration.store import RunStore
+
+count = export_audit_log(RunStore("agent_orchestration.db"), "audit.jsonl",
+                         status="completed", include_steps=True)
+```
+
+`audit_records(store, ...)` returns the same records as dicts and
+`audit_jsonl(store, ...)` as a string, with the same filters.
 
 ## Architecture
 
@@ -130,7 +154,7 @@ docker run --rm -v agent-orch-data:/data agent-orchestration-system demo
 
 ## Tests
 
-59 tests, no network, no keys: tool validation/permissions/timeouts/retries and calculator safety, memory persistence and ranking, provider adapters against fake transports, the full state machine (gate, restart, approve/reject/edit, illegal transitions, audit-trail order), plan validation, CLI round-trips, and the demo itself. The included CI workflow is configured to run them plus the demo on Python 3.11–3.13.
+68 tests, no network, no keys: tool validation/permissions/timeouts/retries and calculator safety, memory persistence and ranking, provider adapters against fake transports, the full state machine (gate, restart, approve/reject/edit, illegal transitions, audit-trail order), plan validation, audit-log export filtering, CLI round-trips, and the demo itself. The included CI workflow is configured to run them plus the demo on Python 3.11–3.13.
 
 ## License
 
