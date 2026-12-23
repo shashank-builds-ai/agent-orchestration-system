@@ -10,6 +10,7 @@ from .errors import (
     ToolError,
 )
 from .memory import MemoryStore
+from .metrics import render_metrics_text, run_metrics, summarise_runs
 from .models import Event, MemoryHit, MemoryRecord, Run, RunStatus, Step, StepStatus
 from .orchestrator import Orchestrator
 from .providers import AnthropicProvider, OfflineProvider, OpenAIProvider, Provider
@@ -41,6 +42,9 @@ __all__ = [
     "audit_records",
     "default_agents",
     "export_audit_log",
+    "render_metrics_text",
+    "run_metrics",
+    "summarise_runs",
 ]
 
 __version__ = "0.1.0"

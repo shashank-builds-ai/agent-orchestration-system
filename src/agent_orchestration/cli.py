@@ -9,6 +9,7 @@ import sys
 from .audit import export_audit_log
 from .demo import run_demo
 from .errors import OrchestrationError
+from .metrics import render_metrics_text, run_metrics
 from .models import Run
 from .orchestrator import Orchestrator
 from .providers import provider_from_env
@@ -65,6 +66,11 @@ def build_parser() -> argparse.ArgumentParser:
     edit.add_argument("--note", default="")
 
     sub.add_parser("runs", help="list recent runs")
+
+    stats = sub.add_parser("stats", help="aggregate run/step/tool/approval metrics")
+    stats.add_argument("--since", help="only runs created at/after this ISO-8601 time")
+    stats.add_argument("--until", help="only runs created at/before this ISO-8601 time")
+    stats.add_argument("--json", action="store_true", help="emit metrics as JSON")
 
     export = sub.add_parser("export", help="export the audit trail as JSON Lines")
     export.add_argument("--run-id", help="only this run")
@@ -132,6 +138,12 @@ def main(argv: list[str] | None = None) -> int:
             )
             if args.output:
                 print(f"Wrote {count} audit records to {args.output}.")
+        elif args.command == "stats":
+            metrics = run_metrics(orch.store, since=args.since, until=args.until)
+            if args.json:
+                print(json.dumps(metrics, indent=2, sort_keys=True))
+            else:
+                print(render_metrics_text(metrics))
         elif args.command == "runs":
             for run in orch.store.list_runs():
                 print(f"{run.id}  {run.status.value:<17}  {run.goal}")

@@ -16,7 +16,7 @@ pytest
 agent-orch --db /tmp/demo.db demo
 ```
 
-`pytest` → `68 passed`. The demo (invented sample data; run/memory ids will differ):
+`pytest` → `77 passed`. The demo (invented sample data; run/memory ids will differ):
 
 ```text
 Seeded 3 sample memories (invented demo data).
@@ -57,7 +57,7 @@ run_94263d3c6660  waiting_approval  Compute 20 + 22 and save a note
 Next: agent-orch approve run_94263d3c6660   (or reject / edit)
 ```
 
-Other commands: `status <id>`, `events <id>` (full audit trail), `approve <id> [--note]`, `reject <id>`, `edit <id> --tool-args '{"text": "..."}'`, `runs`, `recall "<query>"`. The default database is `./agent_orchestration.db`; pass `--db` to choose another. `python examples/python_api.py` shows the Python API, including registering a custom tool.
+Other commands: `status <id>`, `events <id>` (full audit trail), `approve <id> [--note]`, `reject <id>`, `edit <id> --tool-args '{"text": "..."}'`, `runs`, `stats` (aggregate metrics, below), `recall "<query>"`. The default database is `./agent_orchestration.db`; pass `--db` to choose another. `python examples/python_api.py` shows the Python API, including registering a custom tool.
 
 ### Audit-log export
 
@@ -83,6 +83,36 @@ count = export_audit_log(RunStore("agent_orchestration.db"), "audit.jsonl",
 `audit_records(store, ...)` returns the same records as dicts and
 `audit_jsonl(store, ...)` as a string, with the same filters.
 
+### Run metrics
+
+The audit export answers "what happened, in order?"; `stats` answers
+"how is it doing in aggregate?" — runs by status, completion/failure
+rates over terminal runs, steps by agent, per-tool completed/failed/
+skipped counts with failure rates, approval requested/granted/
+rejected/edited counts with the approval rate, terminal-run duration
+(mean/median/min/max), and which runs are currently waiting for a
+human. Everything is derived from the same runs + events store, so it
+cannot disagree with the audit trail. Rates with a zero denominator
+are `null`/`n/a`, never a fabricated 0%.
+
+```bash
+agent-orch --db /tmp/ex.db stats            # text summary
+agent-orch --db /tmp/ex.db stats --json     # same metrics as JSON
+agent-orch --db /tmp/ex.db stats --since 2026-01-01T00:00:00+00:00
+```
+
+```python
+from agent_orchestration import Orchestrator, render_metrics_text, run_metrics
+
+orch = Orchestrator("agent_orchestration.db")
+metrics = run_metrics(orch.store)           # plain dict; since=/until= window by run creation
+print(render_metrics_text(metrics))
+print(metrics["tools"]["calculator"]["failure_rate"])
+```
+
+`summarise_runs(runs, events)` is the pure core underneath, for
+callers who already hold the records.
+
 ## Architecture
 
 ```mermaid
@@ -106,6 +136,7 @@ flowchart TD
 | `memory.py` | SQLite memories, TF-IDF cosine retrieval |
 | `store.py` | Runs as JSON documents, events as append-only rows |
 | `providers.py` | Offline provider; OpenAI/Anthropic HTTP adapters (stdlib `urllib`) |
+| `audit.py`, `metrics.py` | JSONL audit export; aggregate run/step/tool/approval metrics |
 | `cli.py`, `demo.py` | Command line and the end-to-end demo |
 
 State machine: `created → running → completed | failed`, with `running ⇄ waiting_approval` whenever a gated step is reached. Rejecting skips that step and continues; editing records before/after in the audit trail, then approves.
@@ -154,7 +185,7 @@ docker run --rm -v agent-orch-data:/data agent-orchestration-system demo
 
 ## Tests
 
-68 tests, no network, no keys: tool validation/permissions/timeouts/retries and calculator safety, memory persistence and ranking, provider adapters against fake transports, the full state machine (gate, restart, approve/reject/edit, illegal transitions, audit-trail order), plan validation, audit-log export filtering, CLI round-trips, and the demo itself. The included CI workflow is configured to run them plus the demo on Python 3.11–3.13.
+77 tests, no network, no keys: tool validation/permissions/timeouts/retries and calculator safety, memory persistence and ranking, provider adapters against fake transports, the full state machine (gate, restart, approve/reject/edit, illegal transitions, audit-trail order), plan validation, audit-log export filtering, run-metrics aggregation (rates, tool/approval breakdowns, durations, time windows), CLI round-trips, and the demo itself. The included CI workflow is configured to run them plus the demo on Python 3.11–3.13.
 
 ## License
 
