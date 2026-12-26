@@ -16,7 +16,7 @@ pytest
 agent-orch --db /tmp/demo.db demo
 ```
 
-`pytest` → `77 passed`. The demo (invented sample data; run/memory ids will differ):
+`pytest` → `78 passed`. The demo (invented sample data; run/memory ids will differ):
 
 ```text
 Seeded 3 sample memories (invented demo data).
@@ -185,7 +185,7 @@ docker run --rm -v agent-orch-data:/data agent-orchestration-system demo
 
 ## Tests
 
-77 tests, no network, no keys: tool validation/permissions/timeouts/retries and calculator safety, memory persistence and ranking, provider adapters against fake transports, the full state machine (gate, restart, approve/reject/edit, illegal transitions, audit-trail order), plan validation, audit-log export filtering, run-metrics aggregation (rates, tool/approval breakdowns, durations, time windows), CLI round-trips, and the demo itself. The included CI workflow is configured to run them plus the demo on Python 3.11–3.13.
+78 tests, no network, no keys: tool validation/permissions/timeouts/retries and calculator safety, memory persistence and ranking, provider adapters against fake transports, the full state machine (gate, restart, approve/reject/edit, illegal transitions, audit-trail order), plan validation, audit-log export filtering, run-metrics aggregation (rates, tool/approval breakdowns, durations, time windows), CLI round-trips, and the demo itself. The included CI workflow is configured to run them plus the demo on Python 3.11–3.13.
 
 ## License
 

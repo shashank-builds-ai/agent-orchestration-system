@@ -72,6 +72,10 @@ class RunStore:
         return Run.from_dict(json.loads(row["document"]))
 
     def list_runs(self, *, limit: int = 20) -> list[Run]:
+        # SQLite treats a negative LIMIT as "no limit", so reject anything
+        # that is not a positive int instead of silently returning all runs.
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be at least 1")
         with self._connect() as conn:
             rows = conn.execute(
                 "SELECT document FROM runs ORDER BY created_at DESC, id DESC LIMIT ?", (limit,)

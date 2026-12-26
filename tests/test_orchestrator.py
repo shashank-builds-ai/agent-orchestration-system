@@ -152,3 +152,11 @@ def test_unresolvable_placeholder_fails_the_step(db):
 def test_empty_goal_rejected(orch):
     with pytest.raises(ValueError):
         orch.create_run("  ")
+
+
+def test_list_runs_rejects_non_positive_limit(orch):
+    # A negative SQLite LIMIT means "no limit"; it must not slip through.
+    for bad in (0, -1, 1.5, True):
+        with pytest.raises(ValueError, match="limit must be at least 1"):
+            orch.store.list_runs(limit=bad)
+    assert orch.store.list_runs(limit=1) == []
